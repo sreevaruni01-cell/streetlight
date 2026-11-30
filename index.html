@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report a Faulty Streetlight</title>
+<style>
+  body{font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:16px;background:#f4f6f8}
+  h1{font-size:22px}
+  label{display:block;margin-top:12px;font-weight:bold}
+  input,select,button{width:100%;padding:10px;margin-top:4px;font-size:16px;box-sizing:border-box}
+  button{background:#1a73e8;color:#fff;border:0;border-radius:6px}
+  button:disabled{background:#999}
+  #gpsBtn{background:#444}
+  #msg{margin-top:14px;font-weight:bold}
+  #preview{max-width:100%;margin-top:8px;display:none}
+</style>
+</head>
+<body>
+<h1>Report a Faulty Streetlight</h1>
+<label>Pole number</label>
+<input id="pole" placeholder="e.g. RURAL-001">
+<label>Location / landmark</label>
+<input id="loc" placeholder="e.g. Near school, main road">
+<label>Type of fault</label>
+<select id="fault">
+<option>Light not working</option>
+<option>Light flickering</option>
+<option>Light damaged</option>
+<option>Light on during day</option>
+<option>Pole damaged</option>
+</select>
+<label>Photograph</label>
+<input id="photo" type="file" accept="image/*" capture="environment">
+<img id="preview" alt="preview">
+<label>GPS (latitude, longitude)</label>
+<input id="gps" placeholder="12.9716, 77.5946">
+<button id="gpsBtn" type="button">Get my GPS location</button>
+<button id="send" type="button" style="margin-top:16px">Submit report</button>
+<p id="msg"></p>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBlHnnnTexkcAUYpnYX-g6zPsMxj9Bh6Y0",
+  authDomain: "streetlight-reports.firebaseapp.com",
+  projectId: "streetlight-reports",
+  storageBucket: "streetlight-reports.firebasestorage.app",
+  messagingSenderId: "37041491606",
+  appId: "1:37041491606:web:b0956826061856dc1f7cb7",
+  measurementId: "G-K7RMCRLTRV"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const $ = id => document.getElementById(id);
+let photoData = "";
+function say(text, isError) {
+  $("msg").textContent = text;
+  $("msg").style.color = isError ? "#c62828" : "#2e7d32";
+}
+function resizeImage(file, maxW) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxW / img.width);
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL("image/jpeg", 0.6));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+$("photo").onchange = async () => {
+  const file = $("photo").files[0];
+  if (!file) return;
+  try {
+    photoData = await resizeImage(file, 800);
+    $("preview").src = photoData;
+    $("preview").style.display = "block";
+  } catch (e) {
+    say("Could not read that photo. Try another.", true);
+  }
+};
+$("gpsBtn").onclick = () => {
+  if (!navigator.geolocation) {
+    say("GPS not supported. Paste coordinates manually.", true);
+    return;
+  }
+  say("Getting location...");
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      $("gps").value = p.coords.latitude.toFixed(5) + ", " + p.coords.longitude.toFixed(5);
+      say("Location captured.");
+    },
+    () => say("Could not get GPS. Paste coordinates manually.", true),
+    { enableHighAccuracy: true, timeout: 15000 }
+  );
+};
+$("send").onclick = async () => {
+  const pole = $("pole").value.trim().toUpperCase();
+  const loc = $("loc").value.trim();
+  const parts = $("gps").value.split(",").map(s => parseFloat(s));
+  if (!pole || !loc) return say("Enter pole number and location.", true);
+  if (parts.length !== 2 || parts.some(isNaN)) return say("Enter GPS as: lat, lng", true);
+  if (!photoData) return say("Please add a photograph.", true);
+  $("send").disabled = true;
+  say("Submitting...");
+  try {
+    await db.collection("reports").add({
+      pole: pole,
+      location: loc,
+      fault: $("fault").value,
+      lat: parts[0],
+      lng: parts[1],
+      photo: photoData,
+      status: "Pending",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    say("Report submitted. Thank you!");
+    $("pole").value = ""; $("loc").value = ""; $("gps").value = "";
+    $("photo").value = ""; photoData = ""; $("preview").style.display = "none";
+  } catch (e) {
+    say("Error: " + e.message, true);
+  }
+  $("send").disabled = false;
+};
+</script>
+</body>
+</html>

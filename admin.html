@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streetlight Reports - Admin</title>
+<style>
+  body{font-family:Arial,sans-serif;max-width:900px;margin:auto;padding:16px;background:#f4f6f8}
+  h1{font-size:22px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .filters select,.filters input{padding:8px;font-size:16px}
+  .day{background:#1a73e8;color:#fff;padding:8px 12px;border-radius:6px;margin:18px 0 10px;font-size:17px}
+  .card{background:#fff;border-radius:8px;padding:12px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.15);display:flex;gap:12px;flex-wrap:wrap}
+  .card img{width:200px;max-width:100%;border-radius:6px}
+  .info{flex:1;min-width:220px}
+  .info p{margin:4px 0}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;color:#fff;font-size:13px}
+  .Pending{background:#e65100}
+  .In-Progress{background:#1a73e8}
+  .Resolved{background:#2e7d32}
+  select{padding:8px;font-size:15px;margin-top:6px}
+  #count{font-weight:bold;margin-bottom:8px}
+</style>
+</head>
+<body>
+<h1>Streetlight Reports - Admin</h1>
+<div class="filters">
+  <select id="dateFilter">
+    <option value="all">All dates</option>
+    <option value="today">Today</option>
+    <option value="yesterday">Yesterday</option>
+    <option value="week">Last 7 days</option>
+    <option value="pick">Pick a date...</option>
+  </select>
+  <input type="date" id="pickDate" style="display:none">
+  <select id="filter">
+    <option value="All">All statuses</option>
+    <option>Pending</option>
+    <option>In Progress</option>
+    <option>Resolved</option>
+  </select>
+</div>
+<div id="count"></div>
+<div id="list">Loading...</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBlHnnnTexkcAUYpnYX-g6zPsMxj9Bh6Y0",
+  authDomain: "streetlight-reports.firebaseapp.com",
+  projectId: "streetlight-reports",
+  storageBucket: "streetlight-reports.firebasestorage.app",
+  messagingSenderId: "37041491606",
+  appId: "1:37041491606:web:b0956826061856dc1f7cb7",
+  measurementId: "G-K7RMCRLTRV"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const list = document.getElementById("list");
+const filter = document.getElementById("filter");
+const dateFilter = document.getElementById("dateFilter");
+const pickDate = document.getElementById("pickDate");
+const countEl = document.getElementById("count");
+let allReports = [];
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function dayKey(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function reportDate(r) {
+  return r.createdAt ? r.createdAt.toDate() : new Date();
+}
+
+function dayLabel(key) {
+  const t = new Date();
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const p = key.split("-");
+  const nice = new Date(p[0], p[1] - 1, p[2]).toDateString();
+  if (key === dayKey(t)) return "Today - " + nice;
+  if (key === dayKey(y)) return "Yesterday - " + nice;
+  return nice;
+}
+
+function dateOk(r) {
+  const key = dayKey(reportDate(r));
+  const v = dateFilter.value;
+  if (v === "all") return true;
+  if (v === "today") return key === dayKey(new Date());
+  if (v === "yesterday") { const y = new Date(); y.setDate(y.getDate() - 1); return key === dayKey(y); }
+  if (v === "week") { const w = new Date(); w.setDate(w.getDate() - 6); w.setHours(0, 0, 0, 0); return reportDate(r) >= w; }
+  if (v === "pick") return !pickDate.value || key === pickDate.value;
+  return true;
+}
+
+function addCard(r) {
+  const card = el("div", undefined, "card");
+
+  if (r.photo && r.photo.startsWith("data:image/")) {
+    const img = document.createElement("img");
+    img.src = r.photo;
+    img.alt = "fault photo";
+    card.appendChild(img);
+  }
+
+  const info = el("div", undefined, "info");
+  info.appendChild(el("h3", "Pole: " + r.pole));
+  info.appendChild(el("p", "Location: " + r.location));
+  info.appendChild(el("p", "Fault: " + r.fault));
+  info.appendChild(el("p", "Reported: " + reportDate(r).toLocaleString()));
+
+  const map = el("a", "View on map (" + r.lat + ", " + r.lng + ")");
+  map.href = "https://www.google.com/maps?q=" + encodeURIComponent(r.lat + "," + r.lng);
+  map.target = "_blank";
+  map.rel = "noopener";
+  const mp = el("p");
+  mp.appendChild(map);
+  info.appendChild(mp);
+
+  const sp = el("p", "Status: ");
+  sp.appendChild(el("span", r.status, "badge " + String(r.status).replace(" ", "-")));
+  info.appendChild(sp);
+
+  const sel = document.createElement("select");
+  ["Pending", "In Progress", "Resolved"].forEach(s => {
+    const o = el("option", s);
+    if (s === r.status) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.onchange = async () => {
+    sel.disabled = true;
+    try {
+      await db.collection("reports").doc(r.id).update({ status: sel.value });
+    } catch (e) {
+      alert("Could not update: " + e.message);
+      sel.disabled = false;
+    }
+  };
+  info.appendChild(sel);
+
+  card.appendChild(info);
+  list.appendChild(card);
+}
+
+function render() {
+  list.innerHTML = "";
+  const shown = allReports.filter(r =>
+    (filter.value === "All" || r.status === filter.value) && dateOk(r));
+  countEl.textContent = shown.length + " report(s)";
+  if (!shown.length) { list.textContent = "No reports found."; return; }
+
+  const groups = {};
+  const order = [];
+  shown.forEach(r => {
+    const k = dayKey(reportDate(r));
+    if (!groups[k]) { groups[k] = []; order.push(k); }
+    groups[k].push(r);
+  });
+
+  order.forEach(k => {
+    list.appendChild(el("div", dayLabel(k) + "  (" + groups[k].length + " report" + (groups[k].length > 1 ? "s" : "") + ")", "day"));
+    groups[k].forEach(addCard);
+  });
+}
+
+db.collection("reports").orderBy("createdAt", "desc").onSnapshot(
+  snap => {
+    allReports = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    render();
+  },
+  err => { list.textContent = "Error: " + err.message; }
+);
+
+filter.onchange = render;
+dateFilter.onchange = () => {
+  pickDate.style.display = dateFilter.value === "pick" ? "inline-block" : "none";
+  render();
+};
+pickDate.onchange = render;
+</script>
+</body>
+</html>
