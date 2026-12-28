@@ -222,4 +222,71 @@ const firebaseConfig = {
   document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stop(); });
 })();
 </script>
+<script>
+// Streetlight Care add-on: staff login (Firebase Email/Password)
+(() => {
+  const $ = id => document.getElementById(id);
+  document.querySelector('main').insertAdjacentHTML('beforeend', `
+    <section id="login" class="hidden"><div class="card" style="max-width:420px;margin:auto">
+      <h2>Staff login</h2>
+      <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username"></div>
+      <div class="field"><label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password"></div>
+      <button type="button" id="loginBtn" disabled>Log in</button>
+      <p class="muted" id="loginMsg">Connecting…</p>
+    </div></section>`);
+  document.querySelector('.nav').insertAdjacentHTML('beforeend', '<button type="button" id="logoutBtn" class="hidden">Log out</button>');
+
+  let user = null, auth = null, page = 'citizen';
+  const baseShow = show;
+  show = p => {
+    page = p;
+    baseShow(p);
+    if (p !== 'citizen' && !user) {
+      $(p).classList.add('hidden');
+      $('login').classList.remove('hidden');
+    }
+  };
+
+  const logIn = async () => {
+    if (!auth) return;
+    $('loginMsg').textContent = 'Logging in…';
+    try {
+      await auth.signInWithEmailAndPassword($('loginEmail').value.trim(), $('loginPass').value);
+      $('loginMsg').textContent = '';
+      $('loginPass').value = '';
+    } catch (e) {
+      $('loginMsg').textContent = 'Login failed: ' + e.message;
+    }
+  };
+  $('loginBtn').onclick = logIn;
+  $('loginPass').onkeydown = e => { if (e.key === 'Enter') logIn(); };
+  $('logoutBtn').onclick = () => auth.signOut();
+
+  const failed = () => { $('loginMsg').textContent = 'Could not connect to Firebase. Check your internet and reload.'; };
+
+  // Wait for the existing add-on to start Firebase, then load login support
+  let tries = 0;
+  const timer = setInterval(() => {
+    if (!(window.firebase && firebase.apps.length)) {
+      if (++tries > 100) { clearInterval(timer); failed(); }
+      return;
+    }
+    clearInterval(timer);
+    const s = document.createElement('script');
+    s.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js';
+    s.onerror = failed;
+    s.onload = () => {
+      auth = firebase.auth();
+      $('loginBtn').disabled = false;
+      $('loginMsg').textContent = '';
+      auth.onAuthStateChanged(u => {
+        user = u;
+        $('logoutBtn').classList.toggle('hidden', !u);
+        show(page);
+      });
+    };
+    document.head.appendChild(s);
+  }, 200);
+})();
+</script>
 </body></html>
