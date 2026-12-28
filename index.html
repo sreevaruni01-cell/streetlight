@@ -27,13 +27,11 @@ document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',(
 // Streetlight Care add-on: photo, GPS and Firebase
 // 1. Paste your web app config from Firebase Console > Project settings
 const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyBlHnnnTexkcAUYpnYX-g6zPsMxj9Bh6Y0",
+  authDomain: "streetlight-reports.firebaseapp.com",
+  projectId: "streetlight-reports",
+  appId: "1:37041491606:web:a15136e48329ea911f7cb7"
 };
-
-const ADMIN_EMAIL = 'PASTE_ADMIN_EMAIL';
 
 (() => {
   const $ = id => document.getElementById(id);
@@ -44,9 +42,6 @@ const ADMIN_EMAIL = 'PASTE_ADMIN_EMAIL';
   // New fields, only in the citizen form
   $('details').closest('.field').insertAdjacentHTML('afterend', `
     <div class="field"><label for="photo">Photo (optional)</label>
-      <button type="button" class="ghost" onclick="document.getElementById('camera').click()">📷 Take photo</button>
-      <input id="camera" type="file" accept="image/*" capture="environment" class="hidden">
-      <p class="muted">Or choose from gallery:</p>
       <input id="photo" type="file" accept="image/*">
       <img id="preview" alt="Selected photo" class="hidden" style="max-width:100%;margin-top:8px;border-radius:10px"></div>
     <div class="field"><label>GPS location (optional)</label>
@@ -55,7 +50,7 @@ const ADMIN_EMAIL = 'PASTE_ADMIN_EMAIL';
   const submitBtn = document.querySelector('button[onclick="submitReport()"]');
 
   // Shrink the photo so it fits inside a Firestore document
-  $('photo').onchange = $('camera').onchange = e => {
+  $('photo').onchange = e => {
     photo = '';
     $('preview').classList.add('hidden');
     const file = e.target.files[0];
@@ -107,7 +102,7 @@ const ADMIN_EMAIL = 'PASTE_ADMIN_EMAIL';
     try {
       if (db) await db.collection('reports').doc(r.id).set(r);
       else { reports.unshift(r); try { save(); } catch (e) { reports.shift(); throw e; } }
-      $('pole').value = $('location').value = $('details').value = $('photo').value = $('camera').value = '';
+      $('pole').value = $('location').value = $('details').value = $('photo').value = '';
       $('preview').classList.add('hidden');
       $('gpsText').textContent = 'No location added.';
       photo = ''; gps = null;
@@ -118,27 +113,6 @@ const ADMIN_EMAIL = 'PASTE_ADMIN_EMAIL';
     }
     submitBtn.disabled = false;
   };
-
-  const adminParts = [...$('admin').children];
-  $('admin').insertAdjacentHTML('afterbegin', `<div class="card" id="loginCard"><h2>Administration login</h2>
-    <form id="loginForm"><div class="field"><label for="adEmail">Email</label><input id="adEmail" type="email" autocomplete="username" required></div>
-    <div class="field"><label for="adPass">Password</label><input id="adPass" type="password" autocomplete="current-password" required></div>
-    <button>Log in</button></form><p class="muted" id="loginMsg"></p></div>`);
-  $('admin').insertAdjacentHTML('beforeend', '<button type="button" class="ghost" id="logoutBtn">Log out</button>');
-  const setAdmin = on => {
-    adminParts.forEach(el => el.classList.toggle('hidden', !on));
-    $('logoutBtn').classList.toggle('hidden', !on);
-    $('loginCard').classList.toggle('hidden', on);
-  };
-  setAdmin(false);
-  $('loginForm').onsubmit = e => {
-    e.preventDefault();
-    if (!db) { $('loginMsg').textContent = 'Login needs Firebase. Add your config first, or check your internet.'; return; }
-    $('loginMsg').textContent = 'Logging in…';
-    firebase.auth().signInWithEmailAndPassword($('adEmail').value.trim(), $('adPass').value)
-      .catch(() => { $('loginMsg').textContent = 'Login failed. Check the email and password.'; });
-  };
-  $('logoutBtn').onclick = () => firebase.auth().signOut();
 
   if (firebaseConfig.apiKey.startsWith('PASTE')) return; // stays in browser-only mode
 
@@ -151,16 +125,9 @@ const ADMIN_EMAIL = 'PASTE_ADMIN_EMAIL';
   });
 
   submitBtn.disabled = true;
-  load('firebase-app-compat.js').then(() => load('firebase-firestore-compat.js')).then(() => load('firebase-auth-compat.js')).then(() => {
+  load('firebase-app-compat.js').then(() => load('firebase-firestore-compat.js')).then(() => {
     firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
-    firebase.auth().onAuthStateChanged(user => {
-      const ok = !!user && user.email === ADMIN_EMAIL.toLowerCase();
-      setAdmin(ok);
-      $('adPass').value = '';
-      $('loginMsg').textContent = user && !ok ? 'This account is not an administrator.' : '';
-      if (user && !ok) firebase.auth().signOut();
-    });
     const update = (id, change) => db.collection('reports').doc(id).update(change)
       .catch(e => alert('Update failed: ' + e.message));
     setStatus = (id, status) => update(id, { status });
@@ -179,4 +146,80 @@ const ADMIN_EMAIL = 'PASTE_ADMIN_EMAIL';
     submitBtn.disabled = false;
   }).catch(e => { submitBtn.disabled = false; note(e.message + '. Reports will stay in this browser.'); });
 })();
-</script></body></html>
+</script><script>
+// Streetlight Care add-on: take a photo with the camera
+(() => {
+  const input = document.getElementById('photo');
+  if (!input) return;
+  input.insertAdjacentHTML('afterend', `
+    <button type="button" class="ghost" id="camOpen" style="margin-top:8px">Take photo</button>
+    <input id="camFallback" type="file" accept="image/*" capture="environment" class="hidden">
+    <div id="camBox" class="hidden" style="margin-top:8px">
+      <video id="camVideo" autoplay playsinline muted style="width:100%;border-radius:10px"></video>
+      <div class="row">
+        <button type="button" id="camShot">Capture</button>
+        <button type="button" class="ghost" id="camCancel">Cancel</button>
+      </div>
+    </div>`);
+  const $ = id => document.getElementById(id);
+  let stream = null, request = 0;
+
+  const stop = () => {
+    request++;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    $('camVideo').srcObject = null;
+    $('camBox').classList.add('hidden');
+    $('camOpen').disabled = false;
+  };
+
+  // Hand the picture to the existing photo field, so preview and submit work as before
+  const use = files => {
+    if (!files.length) return;
+    const data = new DataTransfer();
+    data.items.add(files[0]);
+    input.files = data.files;
+    input.dispatchEvent(new Event('change'));
+  };
+
+  $('camOpen').onclick = async () => {
+    // Without live camera support, use the phone's own camera or file picker
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return $('camFallback').click();
+    const mine = ++request;
+    $('camOpen').disabled = true;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      if (mine !== request) return s.getTracks().forEach(t => t.stop());
+      stream = s;
+      $('camVideo').srcObject = s;
+      $('camBox').classList.remove('hidden');
+    } catch (e) {
+      if (mine !== request) return;
+      $('camOpen').disabled = false;
+      alert('Camera not available. Allow camera access, or use the file option to choose a photo.');
+    }
+  };
+
+  $('camShot').onclick = () => {
+    const v = $('camVideo');
+    if (!v.videoWidth) return;
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    c.toBlob(blob => {
+      if (blob) use([new File([blob], 'camera.jpg', { type: 'image/jpeg' })]);
+      stop();
+    }, 'image/jpeg', 0.9);
+  };
+
+  $('camCancel').onclick = stop;
+  $('camFallback').onchange = e => { use(e.target.files); e.target.value = ''; };
+
+  // Turn the camera off when it is no longer being used
+  input.addEventListener('click', stop);
+  document.querySelectorAll('.nav button, button[onclick="submitReport()"]').forEach(b => b.addEventListener('click', stop));
+  document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stop(); });
+})();
+</script>
+</body></html>
