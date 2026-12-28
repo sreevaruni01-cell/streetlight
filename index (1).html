@@ -1,0 +1,225 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Streetlight Care</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap');
+:root{--bg:#091521;--panel:#142b3d;--green:#42e5aa;--text:#eff8f5;--muted:#9bb0bd;--line:#294052}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#123b3a,transparent 36%),var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:#062219;font-weight:800}button.ghost{background:#243d50;color:white;border:1px solid var(--line)}.top{position:sticky;top:0;z-index:3;background:#091521ed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(135deg,#5bf0b8,#149b77);display:grid;place-items:center;color:#062219;font-size:22px}.brand strong{font:700 20px Outfit}.brand small{display:block;color:var(--muted);font-size:11px}.nav{display:flex;gap:7px;flex-wrap:wrap}.nav button{background:transparent;color:#b7c9d2}.nav button.active{background:#173b3b;color:var(--green);outline:1px solid #286451}.wrap{width:min(1160px,92%);margin:30px auto 65px}.hero{padding:27px 30px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(120deg,#143b3c,#142b40);display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px}.eyebrow{color:var(--green);font-weight:800;font-size:11px;letter-spacing:1.7px}.hero h1{font:800 clamp(25px,4vw,36px) Outfit;margin:7px 0}.hero p,.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.stat,.card{background:linear-gradient(145deg,#172f42,var(--panel));border:1px solid var(--line);border-radius:17px;padding:19px}.stat small{color:var(--muted)}.stat strong{display:block;color:var(--green);font:800 32px Outfit;margin-top:6px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:17px}.card{margin-bottom:17px}.card h2{font:700 19px Outfit;margin:0 0 15px}.field{margin:12px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#cbd9df}.field input,.field select,.field textarea,.filters select{width:100%;background:#091a27;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green)}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.pill{display:inline-block;border-radius:30px;padding:5px 10px;font-size:11px;font-weight:800}.Pending{background:#513f25;color:#ffc76b}.In-Progress{background:#193d59;color:#82caff}.Resolved{background:#174a3a;color:var(--green)}.report{padding:14px 0;border-top:1px solid var(--line)}.report h3{font:700 16px Outfit;margin:0 0 5px}.report p{margin:4px 0;color:var(--muted);font-size:13px}.report .row{margin-top:10px}.report select{max-width:190px;background:#091a27;color:white;border:1px solid var(--line);padding:10px;border-radius:9px}.notice{padding:11px 13px;border-radius:10px;background:#123c32;color:var(--green);font-size:13px;margin:12px 0}.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.hidden{display:none!important}.foot{text-align:center;color:#78909f;font-size:12px;padding:25px;border-top:1px solid var(--line)}@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}@media(max-width:480px){.top{position:relative}.nav{width:100%}.nav button{flex:1;padding:9px 6px;font-size:12px}.hero{padding:20px}.stat{padding:13px}.stat strong{font-size:26px}}
+</style></head><body>
+<header class="top"><div class="brand"><div class="logo">✦</div><div><strong>Streetlight Care</strong><small>SMART CITY • COMMUNITY LIGHTING</small></div></div><nav class="nav"><button class="active" data-page="citizen">Citizen</button><button data-page="admin">Administration</button><button data-page="staff">Repair Team</button></nav></header>
+<main class="wrap"><section class="hero"><div><div class="eyebrow">CONNECTED STREETS. SAFER COMMUNITIES.</div><h1 id="heroTitle">Your neighbourhood, brighter.</h1><p id="heroSub">Report a streetlight issue and follow its progress.</p></div><div style="font-size:52px">☼</div></section>
+<section id="citizen"><div class="grid"><div class="stat"><small>My reports</small><strong id="cTotal">0</strong></div><div class="stat"><small>Pending</small><strong id="cPending">0</strong></div><div class="stat"><small>In progress</small><strong id="cActive">0</strong></div><div class="stat"><small>Resolved</small><strong id="cDone">0</strong></div></div>
+<div class="columns"><div class="card"><h2>＋ Report a streetlight issue</h2><p class="muted">Share the location and details for review.</p><div class="field"><label>Your name</label><input id="citName" placeholder="Enter your name"></div><div class="field"><label>Pole number</label><input id="pole" placeholder="e.g. SL-102"></div><div class="field"><label>Location / nearby landmark</label><input id="location" placeholder="Street, area or landmark"></div><div class="field"><label>Issue type</label><select id="fault"><option>Light not working</option><option>Light flickering</option><option>Light damaged</option><option>Light on during day</option><option>Pole damaged</option><option>Other electrical fault</option></select></div><div class="field"><label>Additional details</label><textarea id="details" rows="3" placeholder="Describe the issue (optional)"></textarea></div><button onclick="submitReport()">Submit report</button><div id="citMsg"></div><p class="muted">Preview mode: data is saved only in this browser. Do not approach damaged electrical equipment.</p></div><div class="card"><h2>How it works</h2><div class="report"><h3>01 · Report</h3><p>Citizens submit a pole number, location and issue.</p></div><div class="report"><h3>02 · Review & assign</h3><p>Administration reviews reports and assigns repair personnel.</p></div><div class="report"><h3>03 · Repair</h3><p>Personnel update progress as work moves forward.</p></div><div class="report"><h3>04 · Track</h3><p>Citizens can follow the latest report status.</p></div></div></div><div class="card"><h2>My submitted reports</h2><div id="citReports"></div></div></section>
+<section id="admin" class="hidden"><div class="grid"><div class="stat"><small>Total reports</small><strong id="aTotal">0</strong></div><div class="stat"><small>Pending review</small><strong id="aPending">0</strong></div><div class="stat"><small>In progress</small><strong id="aActive">0</strong></div><div class="stat"><small>Resolved</small><strong id="aDone">0</strong></div></div><div class="columns"><div class="card"><h2>Operations overview</h2><div id="adminSummary"></div></div><div class="card"><h2>Repair team assignment</h2><p class="muted">Assign a name to a report below. The staff dashboard uses the same name.</p><div class="notice">This prototype stores sample data in this browser only.</div></div></div><div class="card"><div class="row"><h2 style="margin:0">All community reports</h2><select id="adminFilter" onchange="render()" style="max-width:180px;background:#091a27;color:white;padding:10px;border:1px solid var(--line);border-radius:9px"><option>All</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div><div id="adminReports"></div></div></section>
+<section id="staff" class="hidden"><div class="grid"><div class="stat"><small>Assigned jobs</small><strong id="sTotal">0</strong></div><div class="stat"><small>Pending</small><strong id="sPending">0</strong></div><div class="stat"><small>In progress</small><strong id="sActive">0</strong></div><div class="stat"><small>Resolved</small><strong id="sDone">0</strong></div></div><div class="card"><h2>Repair team workspace</h2><p class="muted">Enter your assigned team name to see jobs.</p><div class="field"><label>Repair person name</label><input id="staffName" placeholder="Enter the name assigned by admin" oninput="render()"></div><div id="staffJobs"></div></div></section></main><footer class="foot">STREETLIGHT CARE · A COMMUNITY-FIRST SMART CITY CONCEPT</footer>
+<script>
+const KEY='streetlight-care-preview';let reports=[];try{reports=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+if(!reports.length){reports=[{id:'SC-1001',name:'Aarav',pole:'SL-014',location:'Jayanagar 4th Block',fault:'Light not working',details:'Streetlight is not switching on.',status:'Pending',staff:''},{id:'SC-1002',name:'Meera',pole:'SL-028',location:'Basavanagudi Main Road',fault:'Light flickering',details:'Intermittent flickering reported.',status:'In Progress',staff:'Maintenance Team A'},{id:'SC-1003',name:'Kiran',pole:'SL-031',location:'JP Nagar 2nd Phase',fault:'Light damaged',details:'',status:'Resolved',staff:'Maintenance Team B'}];save()}
+function save(){localStorage.setItem(KEY,JSON.stringify(reports))}function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function stats(p,list){let n=s=>list.filter(r=>r.status===s).length;document.getElementById(p+'Total').textContent=list.length;document.getElementById(p+'Pending').textContent=n('Pending');document.getElementById(p+'Active').textContent=n('In Progress');document.getElementById(p+'Done').textContent=n('Resolved')}
+function badge(s){return `<span class="pill ${s.replace(' ','-')}">${esc(s)}</span>`}
+function submitReport(){}
+function setStatus(id,s){let r=reports.find(x=>x.id===id);if(r){r.status=s;save();render()}}
+function assign(id){let r=reports.find(x=>x.id===id),v=document.getElementById('assignee-'+id).value.trim();if(r&&v){r.staff=v;save();render()}}
+function card(r,admin=false){return `<div class="report"><div class="row"><div><h3>${esc(r.pole)} · ${esc(r.fault)}</h3><p>${esc(r.location)} · ${esc(r.id)}</p></div>${badge(r.status)}</div><p>Reported by ${esc(r.name)}${r.staff?' · Assigned to '+esc(r.staff):' · Not assigned'}</p>${r.details?`<p>${esc(r.details)}</p>`:''}${admin?`<div class="row"><input id="assignee-${r.id}" placeholder="Repair person name" value="${esc(r.staff)}"><button onclick="assign('${r.id}')">Assign</button><select onchange="setStatus('${r.id}',this.value)"><option selected disabled>Change status</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div>`:''}</div>`}
+function render(){stats('a',reports);stats('c',reports);citReports.innerHTML=reports.length?reports.map(r=>card(r)).join(''):'<div class="empty">No reports submitted yet.</div>';let f=adminFilter.value;let list=reports.filter(r=>f==='All'||r.status===f);adminReports.innerHTML=list.length?list.map(r=>card(r,true)).join(''):'<div class="empty">No reports for this filter.</div>';adminSummary.innerHTML=`<div class="report"><h3>${reports.filter(r=>r.status==='Pending').length} reports need review</h3><p>Review new reports and assign repair personnel.</p></div><div class="report"><h3>${reports.filter(r=>r.status==='In Progress').length} repairs underway</h3><p>Follow up on active repair work.</p></div><div class="report"><h3>${reports.filter(r=>r.status==='Resolved').length} issues resolved</h3><p>Completed reports remain in the activity list.</p></div>`;let who=(staffName.value||'').trim().toLowerCase(),jobs=who?reports.filter(r=>(r.staff||'').toLowerCase()===who):[];stats('s',jobs);staffJobs.innerHTML=jobs.length?jobs.map(r=>`<div class="report"><div class="row"><h3>${esc(r.pole)} · ${esc(r.fault)}</h3>${badge(r.status)}</div><p>${esc(r.location)} · ${esc(r.id)}</p><p>Reported by ${esc(r.name)}</p><select onchange="setStatus('${r.id}',this.value)"><option selected disabled>Update job status</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div>`).join(''):'<div class="empty">No jobs assigned to this team member yet.</div>'}
+function show(page){document.querySelectorAll('main>section[id]').forEach(x=>x.classList.toggle('hidden',x.id!==page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));let t={citizen:['Your neighbourhood, brighter.','Report a streetlight issue and follow its progress.'],admin:['Streetlight operations centre.','Review reports, coordinate repairs and monitor progress.'],staff:['Every repair makes a difference.','View assigned work and update repair progress.']};heroTitle.textContent=t[page][0];heroSub.textContent=t[page][1];render()}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.page)));render();
+</script>
+<script>
+// Streetlight Care add-on: photo, GPS and Firebase
+// 1. Paste your web app config from Firebase Console > Project settings
+const firebaseConfig = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+  projectId: "PASTE_PROJECT_ID",
+  appId: "PASTE_APP_ID"
+};
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const STATUSES = ['Pending', 'In Progress', 'Resolved'];
+  let db = null, photo = '', gps = null;
+  const note = text => { $('citMsg').innerHTML = '<div class="notice">' + esc(text) + '</div>'; };
+
+  // New fields, only in the citizen form
+  $('details').closest('.field').insertAdjacentHTML('afterend', `
+    <div class="field"><label for="photo">Photo (optional)</label>
+      <input id="photo" type="file" accept="image/*">
+      <img id="preview" alt="Selected photo" class="hidden" style="max-width:100%;margin-top:8px;border-radius:10px"></div>
+    <div class="field"><label>GPS location (optional)</label>
+      <button type="button" class="ghost" id="gpsBtn">Use my current location</button>
+      <p class="muted" id="gpsText">No location added.</p></div>`);
+  const submitBtn = document.querySelector('button[onclick="submitReport()"]');
+
+  // Shrink the photo so it fits inside a Firestore document
+  $('photo').onchange = e => {
+    photo = '';
+    $('preview').classList.add('hidden');
+    const file = e.target.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width * scale;
+      c.height = img.height * scale;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      photo = c.toDataURL('image/jpeg', 0.6);
+      $('preview').src = photo;
+      $('preview').classList.remove('hidden');
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => { e.target.value = ''; note('Could not read that image. Try a JPG or PNG.'); };
+    img.src = URL.createObjectURL(file);
+  };
+
+  $('gpsBtn').onclick = () => {
+    if (!navigator.geolocation) { $('gpsText').textContent = 'GPS is not supported on this browser.'; return; }
+    $('gpsText').textContent = 'Getting location…';
+    navigator.geolocation.getCurrentPosition(p => {
+      gps = { lat: p.coords.latitude, lng: p.coords.longitude };
+      $('gpsText').textContent = `${gps.lat.toFixed(6)}, ${gps.lng.toFixed(6)} (±${Math.round(p.coords.accuracy)} m)`;
+    }, err => { $('gpsText').textContent = 'Location error ' + err.code + ': ' + err.message; },
+    { enableHighAccuracy: true, timeout: 15000 });
+  };
+
+  // Show photo and map link on report cards
+  const baseCard = card;
+  card = (r, admin) => {
+    let extra = '';
+    if (typeof r.lat === 'number' && typeof r.lng === 'number')
+      extra += `<p><a style="color:var(--green)" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${r.lat},${r.lng}">View on map</a></p>`;
+    if (String(r.photo || '').startsWith('data:image/jpeg;base64,'))
+      extra += `<img src="${esc(r.photo)}" alt="Reported streetlight" style="max-width:220px;width:100%;margin-top:8px;border-radius:10px">`;
+    return baseCard(r, admin).replace(/<\/div>$/, () => extra + '</div>');
+  };
+
+  submitReport = async () => {
+    const name = $('citName').value.trim(), pole = $('pole').value.trim(), loc = $('location').value.trim();
+    if (!name || !pole || !loc) return note('Enter your name, pole number and location.');
+    const r = { id: 'SC-' + Date.now(), name, pole, location: loc, fault: $('fault').value,
+      details: $('details').value, status: 'Pending', staff: '', photo, ...(gps || {}) };
+    submitBtn.disabled = true;
+    note('Submitting…');
+    try {
+      if (db) await db.collection('reports').doc(r.id).set(r);
+      else { reports.unshift(r); try { save(); } catch (e) { reports.shift(); throw e; } }
+      $('pole').value = $('location').value = $('details').value = $('photo').value = '';
+      $('preview').classList.add('hidden');
+      $('gpsText').textContent = 'No location added.';
+      photo = ''; gps = null;
+      note('Report submitted. Reference: ' + r.id);
+      render();
+    } catch (e) {
+      note('Report not saved: ' + e.message);
+    }
+    submitBtn.disabled = false;
+  };
+
+  if (firebaseConfig.apiKey.startsWith('PASTE')) return; // stays in browser-only mode
+
+  const load = src => new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = 'https://www.gstatic.com/firebasejs/10.12.2/' + src;
+    s.onload = ok;
+    s.onerror = () => fail(new Error('Could not load Firebase'));
+    document.head.appendChild(s);
+  });
+
+  submitBtn.disabled = true;
+  load('firebase-app-compat.js').then(() => load('firebase-firestore-compat.js')).then(() => {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    const update = (id, change) => db.collection('reports').doc(id).update(change)
+      .catch(e => alert('Update failed: ' + e.message));
+    setStatus = (id, status) => update(id, { status });
+    assign = id => { const staff = $('assignee-' + id).value.trim(); if (staff) update(id, { staff }); };
+    db.collection('reports').onSnapshot(snap => {
+      reports = snap.docs.map(d => ({ ...d.data(), id: d.id }))
+        .filter(r => /^SC-\d+$/.test(r.id) && STATUSES.includes(r.status))
+        .sort((a, b) => b.id.localeCompare(a.id));
+      render();
+    }, e => note('Cannot read reports: ' + e.message));
+    document.querySelectorAll('.muted, .notice').forEach(el => {
+      el.textContent = el.textContent
+        .replace('Preview mode: data is saved only in this browser.', 'Reports are saved online.')
+        .replace('This prototype stores sample data in this browser only.', 'Reports are shared through Firebase.');
+    });
+    submitBtn.disabled = false;
+  }).catch(e => { submitBtn.disabled = false; note(e.message + '. Reports will stay in this browser.'); });
+})();
+</script><script>
+// Streetlight Care add-on: take a photo with the camera
+(() => {
+  const input = document.getElementById('photo');
+  if (!input) return;
+  input.insertAdjacentHTML('afterend', `
+    <button type="button" class="ghost" id="camOpen" style="margin-top:8px">Take photo</button>
+    <input id="camFallback" type="file" accept="image/*" capture="environment" class="hidden">
+    <div id="camBox" class="hidden" style="margin-top:8px">
+      <video id="camVideo" autoplay playsinline muted style="width:100%;border-radius:10px"></video>
+      <div class="row">
+        <button type="button" id="camShot">Capture</button>
+        <button type="button" class="ghost" id="camCancel">Cancel</button>
+      </div>
+    </div>`);
+  const $ = id => document.getElementById(id);
+  let stream = null, request = 0;
+
+  const stop = () => {
+    request++;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    $('camVideo').srcObject = null;
+    $('camBox').classList.add('hidden');
+    $('camOpen').disabled = false;
+  };
+
+  // Hand the picture to the existing photo field, so preview and submit work as before
+  const use = files => {
+    if (!files.length) return;
+    const data = new DataTransfer();
+    data.items.add(files[0]);
+    input.files = data.files;
+    input.dispatchEvent(new Event('change'));
+  };
+
+  $('camOpen').onclick = async () => {
+    // Without live camera support, use the phone's own camera or file picker
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return $('camFallback').click();
+    const mine = ++request;
+    $('camOpen').disabled = true;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      if (mine !== request) return s.getTracks().forEach(t => t.stop());
+      stream = s;
+      $('camVideo').srcObject = s;
+      $('camBox').classList.remove('hidden');
+    } catch (e) {
+      if (mine !== request) return;
+      $('camOpen').disabled = false;
+      alert('Camera not available. Allow camera access, or use the file option to choose a photo.');
+    }
+  };
+
+  $('camShot').onclick = () => {
+    const v = $('camVideo');
+    if (!v.videoWidth) return;
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    c.toBlob(blob => {
+      if (blob) use([new File([blob], 'camera.jpg', { type: 'image/jpeg' })]);
+      stop();
+    }, 'image/jpeg', 0.9);
+  };
+
+  $('camCancel').onclick = stop;
+  $('camFallback').onchange = e => { use(e.target.files); e.target.value = ''; };
+
+  // Turn the camera off when it is no longer being used
+  input.addEventListener('click', stop);
+  document.querySelectorAll('.nav button, button[onclick="submitReport()"]').forEach(b => b.addEventListener('click', stop));
+  document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stop(); });
+})();
+</script>
+</body></html>
