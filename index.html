@@ -8,7 +8,7 @@
 <section id="citizen"><div class="grid"><div class="stat"><small>My reports</small><strong id="cTotal">0</strong></div><div class="stat"><small>Pending</small><strong id="cPending">0</strong></div><div class="stat"><small>In progress</small><strong id="cActive">0</strong></div><div class="stat"><small>Resolved</small><strong id="cDone">0</strong></div></div>
 <div class="columns"><div class="card"><h2>＋ Report a streetlight issue</h2><p class="muted">Share the location and details for review.</p><div class="field"><label>Your name</label><input id="citName" placeholder="Enter your name"></div><div class="field"><label>Pole number</label><input id="pole" placeholder="e.g. SL-102"></div><div class="field"><label>Location / nearby landmark</label><input id="location" placeholder="Street, area or landmark"></div><div class="field"><label>Issue type</label><select id="fault"><option>Light not working</option><option>Light flickering</option><option>Light damaged</option><option>Light on during day</option><option>Pole damaged</option><option>Other electrical fault</option></select></div><div class="field"><label>Additional details</label><textarea id="details" rows="3" placeholder="Describe the issue (optional)"></textarea></div><button onclick="submitReport()">Submit report</button><div id="citMsg"></div><p class="muted">Preview mode: data is saved only in this browser. Do not approach damaged electrical equipment.</p></div><div class="card"><h2>How it works</h2><div class="report"><h3>01 · Report</h3><p>Citizens submit a pole number, location and issue.</p></div><div class="report"><h3>02 · Review & assign</h3><p>Administration reviews reports and assigns repair personnel.</p></div><div class="report"><h3>03 · Repair</h3><p>Personnel update progress as work moves forward.</p></div><div class="report"><h3>04 · Track</h3><p>Citizens can follow the latest report status.</p></div></div></div><div class="card"><h2>My submitted reports</h2><div id="citReports"></div></div></section>
 <section id="admin" class="hidden"><div class="grid"><div class="stat"><small>Total reports</small><strong id="aTotal">0</strong></div><div class="stat"><small>Pending review</small><strong id="aPending">0</strong></div><div class="stat"><small>In progress</small><strong id="aActive">0</strong></div><div class="stat"><small>Resolved</small><strong id="aDone">0</strong></div></div><div class="columns"><div class="card"><h2>Operations overview</h2><div id="adminSummary"></div></div><div class="card"><h2>Repair team assignment</h2><p class="muted">Assign a name to a report below. The staff dashboard uses the same name.</p><div class="notice">This prototype stores sample data in this browser only.</div></div></div><div class="card"><div class="row"><h2 style="margin:0">All community reports</h2><select id="adminFilter" onchange="render()" style="max-width:180px;background:#091a27;color:white;padding:10px;border:1px solid var(--line);border-radius:9px"><option>All</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div><div id="adminReports"></div></div></section>
-<section id="staff" class="hidden"><div class="grid"><div class="stat"><small>Assigned jobs</small><strong id="sTotal">0</strong></div><div class="stat"><small>Pending</small><strong id="sPending">0</strong></div><div class="stat"><small>In progress</small><strong id="sActive">0</strong></div><div class="stat"><small>Resolved</small><strong id="sDone">0</strong></div></div><div class="card"><h2>Repair team workspace</h2><p class="muted">Enter your assigned team name to see jobs.</p><div class="field"><label>Repair person name</label><input id="staffName" placeholder="Enter the name assigned by admin" oninput="render()"></div><div id="staffJobs"></div></div></section></main><footer class="foot">STREETLIGHT CARE · A COMMUNITY-FIRST SMART CITY CONCEPT</footer>
+<section id="staff" class="hidden"><div class="grid"><div class="stat"><small>Assigned jobs</small><strong id="sTotal">0</strong></div><div class="stat"><small>Pending</small><strong id="sPending">0</strong></div><div class="stat"><small>In progress</small><strong id="sActive">0</strong></div><div class="stat"><small>Resolved</small><strong id="sDone">0</strong></div></div><div class="card"><h2>Repair team workspace</h2><p class="muted">All assigned jobs appear below. Type a team name to filter.</p><div class="field"><label>Filter by repair person (optional)</label><input id="staffName" placeholder="Enter the name assigned by admin" oninput="render()"></div><div id="staffJobs"></div></div></section></main><footer class="foot">STREETLIGHT CARE · A COMMUNITY-FIRST SMART CITY CONCEPT</footer>
 <script>
 const KEY='streetlight-care-preview';let reports=[];try{reports=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
 if(!reports.length){reports=[{id:'SC-1001',name:'Aarav',pole:'SL-014',location:'Jayanagar 4th Block',fault:'Light not working',details:'Streetlight is not switching on.',status:'Pending',staff:''},{id:'SC-1002',name:'Meera',pole:'SL-028',location:'Basavanagudi Main Road',fault:'Light flickering',details:'Intermittent flickering reported.',status:'In Progress',staff:'Maintenance Team A'},{id:'SC-1003',name:'Kiran',pole:'SL-031',location:'JP Nagar 2nd Phase',fault:'Light damaged',details:'',status:'Resolved',staff:'Maintenance Team B'}];save()}
@@ -18,8 +18,8 @@ function badge(s){return `<span class="pill ${s.replace(' ','-')}">${esc(s)}</sp
 function submitReport(){}
 function setStatus(id,s){let r=reports.find(x=>x.id===id);if(r){r.status=s;save();render()}}
 function assign(id){let r=reports.find(x=>x.id===id),v=document.getElementById('assignee-'+id).value.trim();if(r&&v){r.staff=v;save();render()}}
-function card(r,admin=false){return `<div class="report"><div class="row"><div><h3>${esc(r.pole)} · ${esc(r.fault)}</h3><p>${esc(r.location)} · ${esc(r.id)}</p></div>${badge(r.status)}</div><p>Reported by ${esc(r.name)}${r.staff?' · Assigned to '+esc(r.staff):' · Not assigned'}</p>${r.details?`<p>${esc(r.details)}</p>`:''}${admin?`<div class="row"><input id="assignee-${r.id}" placeholder="Repair person name" value="${esc(r.staff)}"><button onclick="assign('${r.id}')">Assign</button><select onchange="setStatus('${r.id}',this.value)"><option selected disabled>Change status</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div>`:''}</div>`}
-function render(){stats('a',reports);stats('c',reports);citReports.innerHTML=reports.length?reports.map(r=>card(r)).join(''):'<div class="empty">No reports submitted yet.</div>';let f=adminFilter.value;let list=reports.filter(r=>f==='All'||r.status===f);adminReports.innerHTML=list.length?list.map(r=>card(r,true)).join(''):'<div class="empty">No reports for this filter.</div>';adminSummary.innerHTML=`<div class="report"><h3>${reports.filter(r=>r.status==='Pending').length} reports need review</h3><p>Review new reports and assign repair personnel.</p></div><div class="report"><h3>${reports.filter(r=>r.status==='In Progress').length} repairs underway</h3><p>Follow up on active repair work.</p></div><div class="report"><h3>${reports.filter(r=>r.status==='Resolved').length} issues resolved</h3><p>Completed reports remain in the activity list.</p></div>`;let who=(staffName.value||'').trim().toLowerCase(),jobs=who?reports.filter(r=>(r.staff||'').toLowerCase()===who):[];stats('s',jobs);staffJobs.innerHTML=jobs.length?jobs.map(r=>`<div class="report"><div class="row"><h3>${esc(r.pole)} · ${esc(r.fault)}</h3>${badge(r.status)}</div><p>${esc(r.location)} · ${esc(r.id)}</p><p>Reported by ${esc(r.name)}</p><select onchange="setStatus('${r.id}',this.value)"><option selected disabled>Update job status</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div>`).join(''):'<div class="empty">No jobs assigned to this team member yet.</div>'}
+function card(r,admin=false){return `<div class="report"><div class="row"><div><h3>${esc(r.pole)} · ${esc(r.fault)}</h3><p>${esc(r.location)} · ${esc(r.id)}</p></div>${badge(r.status)}</div><p>Reported by ${esc(r.name)}${r.staff?' · Assigned to '+esc(r.staff):' · Not assigned'}</p>${r.details?`<p>${esc(r.details)}</p>`:''}${admin?`<div class="row"><input id="assignee-${r.id}" placeholder="Repair person name" value="${esc(r.staff)}"><input id="sid-${r.id}" placeholder="Repair person ID" value="${esc(r.staffId)}"><button onclick="assign('${r.id}')">Assign</button><select onchange="setStatus('${r.id}',this.value)"><option selected disabled>Change status</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div>`:''}</div>`}
+function render(){stats('a',reports);stats('c',reports);citReports.innerHTML=reports.length?reports.map(r=>card(r)).join(''):'<div class="empty">No reports submitted yet.</div>';let f=adminFilter.value;let list=reports.filter(r=>f==='All'||r.status===f);adminReports.innerHTML=list.length?list.map(r=>card(r,true)).join(''):'<div class="empty">No reports for this filter.</div>';adminSummary.innerHTML=`<div class="report"><h3>${reports.filter(r=>r.status==='Pending').length} reports need review</h3><p>Review new reports and assign repair personnel.</p></div><div class="report"><h3>${reports.filter(r=>r.status==='In Progress').length} repairs underway</h3><p>Follow up on active repair work.</p></div><div class="report"><h3>${reports.filter(r=>r.status==='Resolved').length} issues resolved</h3><p>Completed reports remain in the activity list.</p></div>`;let who=(staffName.value||'').trim().toLowerCase(),jobs=reports.filter(r=>r.staff&&(!who||r.staff.toLowerCase()===who));stats('s',jobs);staffJobs.innerHTML=jobs.length?jobs.map(r=>`<div class="report"><div class="row"><h3>${esc(r.pole)} · ${esc(r.fault)}</h3>${badge(r.status)}</div><p>${esc(r.location)} · ${esc(r.id)}</p><p>Reported by ${esc(r.name)} · Assigned to ${esc(r.staff)}</p><select onchange="setStatus('${r.id}',this.value)"><option selected disabled>Update job status</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div>`).join(''):'<div class="empty">No assigned jobs found.</div>'}
 function show(page){document.querySelectorAll('main>section[id]').forEach(x=>x.classList.toggle('hidden',x.id!==page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));let t={citizen:['Your neighbourhood, brighter.','Report a streetlight issue and follow its progress.'],admin:['Streetlight operations centre.','Review reports, coordinate repairs and monitor progress.'],staff:['Every repair makes a difference.','View assigned work and update repair progress.']};heroTitle.textContent=t[page][0];heroSub.textContent=t[page][1];render()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.page)));render();
 </script>
@@ -34,6 +34,7 @@ const firebaseConfig = {
 };
 
 const ADMIN_EMAIL = 'sreevaruni01@gmail.com';
+const REPAIR_EMAIL = 'sreevaruni01@gmail.com';
 
 (() => {
   const $ = id => document.getElementById(id);
@@ -94,6 +95,7 @@ const ADMIN_EMAIL = 'sreevaruni01@gmail.com';
       extra += `<p><a style="color:var(--green)" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${r.lat},${r.lng}">View on map</a></p>`;
     if (String(r.photo || '').startsWith('data:image/jpeg;base64,'))
       extra += `<img src="${esc(r.photo)}" alt="Reported streetlight" style="max-width:220px;width:100%;margin-top:8px;border-radius:10px">`;
+    if (r.staffId) extra = `<p>Repair person ID: ${esc(r.staffId)}</p>` + extra;
     return baseCard(r, admin).replace(/<\/div>$/, () => extra + '</div>');
   };
 
@@ -131,6 +133,29 @@ const ADMIN_EMAIL = 'sreevaruni01@gmail.com';
     $('loginCard').classList.toggle('hidden', on);
   };
   setAdmin(false);
+
+  const staffParts = [...$('staff').children];
+  $('staff').insertAdjacentHTML('afterbegin', `<div class="card" id="staffLoginCard"><h2>Repair team login</h2>
+    <form id="staffForm"><div class="field"><label for="stEmail">Email</label><input id="stEmail" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="stPass">Password</label><input id="stPass" type="password" autocomplete="current-password" required></div>
+    <button>Log in</button></form><p class="muted" id="staffMsg"></p></div>`);
+  $('staff').insertAdjacentHTML('beforeend', '<button type="button" class="ghost" id="staffOut">Log out</button>');
+  const setStaff = on => {
+    staffParts.forEach(el => el.classList.toggle('hidden', !on));
+    $('staffOut').classList.toggle('hidden', !on);
+    $('staffLoginCard').classList.toggle('hidden', on);
+  };
+  setStaff(false);
+  $('staffForm').onsubmit = e => {
+    e.preventDefault();
+    if (!db) { $('staffMsg').textContent = 'Still connecting. Check your internet and try again.'; return; }
+    $('staffMsg').textContent = 'Logging in…';
+    firebase.auth().signInWithEmailAndPassword($('stEmail').value.trim(), $('stPass').value)
+      .catch(() => { $('staffMsg').textContent = 'Login failed. Check the email and password.'; });
+  };
+  $('staffOut').onclick = () => firebase.auth().signOut();
+  // Admin assigns jobs but cannot change status
+  document.head.insertAdjacentHTML('beforeend', '<style>#adminReports select{display:none}</style>');
   $('loginForm').onsubmit = e => {
     e.preventDefault();
     if (!db) { $('loginMsg').textContent = 'Login needs Firebase. Add your config first, or check your internet.'; return; }
@@ -155,16 +180,19 @@ const ADMIN_EMAIL = 'sreevaruni01@gmail.com';
     firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
     firebase.auth().onAuthStateChanged(user => {
-      const ok = !!user && user.email === ADMIN_EMAIL.toLowerCase();
-      setAdmin(ok);
-      $('adPass').value = '';
-      $('loginMsg').textContent = user && !ok ? 'This account is not an administrator.' : '';
-      if (user && !ok) firebase.auth().signOut();
+      const email = user ? user.email : '';
+      const isAdmin = email === ADMIN_EMAIL.toLowerCase();
+      const isRepair = email === REPAIR_EMAIL.toLowerCase();
+      setAdmin(isAdmin);
+      setStaff(isRepair);
+      $('adPass').value = $('stPass').value = '';
+      $('loginMsg').textContent = $('staffMsg').textContent = '';
+      if (user && !isAdmin && !isRepair) firebase.auth().signOut();
     });
     const update = (id, change) => db.collection('reports').doc(id).update(change)
       .catch(e => alert('Update failed: ' + e.message));
     setStatus = (id, status) => update(id, { status });
-    assign = id => { const staff = $('assignee-' + id).value.trim(); if (staff) update(id, { staff }); };
+    assign = id => { const staff = $('assignee-' + id).value.trim(); const staffId = $('sid-' + id).value.trim(); if (staff && staffId) update(id, { staff, staffId }); else alert('Enter both the repair person name and ID.'); };
     db.collection('reports').onSnapshot(snap => {
       reports = snap.docs.map(d => ({ ...d.data(), id: d.id }))
         .filter(r => /^SC-\d+$/.test(r.id) && STATUSES.includes(r.status))
