@@ -27,11 +27,13 @@ document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',(
 // Streetlight Care add-on: photo, GPS and Firebase
 // 1. Paste your web app config from Firebase Console > Project settings
 const firebaseConfig = {
-  apiKey: "AIzaSyBlHnnnTexkcAUYpnYX-g6zPsMxj9Bh6Y0",
-  authDomain: "streetlight-reports.firebaseapp.com",
-  projectId: "streetlight-reports",
-  appId: "1:37041491606:web:a15136e48329ea911f7cb7"
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+  projectId: "PASTE_PROJECT_ID",
+  appId: "PASTE_APP_ID"
 };
+
+const ADMIN_EMAIL = 'PASTE_ADMIN_EMAIL';
 
 (() => {
   const $ = id => document.getElementById(id);
@@ -42,6 +44,9 @@ const firebaseConfig = {
   // New fields, only in the citizen form
   $('details').closest('.field').insertAdjacentHTML('afterend', `
     <div class="field"><label for="photo">Photo (optional)</label>
+      <button type="button" class="ghost" onclick="document.getElementById('camera').click()">📷 Take photo</button>
+      <input id="camera" type="file" accept="image/*" capture="environment" class="hidden">
+      <p class="muted">Or choose from gallery:</p>
       <input id="photo" type="file" accept="image/*">
       <img id="preview" alt="Selected photo" class="hidden" style="max-width:100%;margin-top:8px;border-radius:10px"></div>
     <div class="field"><label>GPS location (optional)</label>
@@ -50,7 +55,7 @@ const firebaseConfig = {
   const submitBtn = document.querySelector('button[onclick="submitReport()"]');
 
   // Shrink the photo so it fits inside a Firestore document
-  $('photo').onchange = e => {
+  $('photo').onchange = $('camera').onchange = e => {
     photo = '';
     $('preview').classList.add('hidden');
     const file = e.target.files[0];
@@ -102,7 +107,7 @@ const firebaseConfig = {
     try {
       if (db) await db.collection('reports').doc(r.id).set(r);
       else { reports.unshift(r); try { save(); } catch (e) { reports.shift(); throw e; } }
-      $('pole').value = $('location').value = $('details').value = $('photo').value = '';
+      $('pole').value = $('location').value = $('details').value = $('photo').value = $('camera').value = '';
       $('preview').classList.add('hidden');
       $('gpsText').textContent = 'No location added.';
       photo = ''; gps = null;
@@ -113,6 +118,27 @@ const firebaseConfig = {
     }
     submitBtn.disabled = false;
   };
+
+  const adminParts = [...$('admin').children];
+  $('admin').insertAdjacentHTML('afterbegin', `<div class="card" id="loginCard"><h2>Administration login</h2>
+    <form id="loginForm"><div class="field"><label for="adEmail">Email</label><input id="adEmail" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="adPass">Password</label><input id="adPass" type="password" autocomplete="current-password" required></div>
+    <button>Log in</button></form><p class="muted" id="loginMsg"></p></div>`);
+  $('admin').insertAdjacentHTML('beforeend', '<button type="button" class="ghost" id="logoutBtn">Log out</button>');
+  const setAdmin = on => {
+    adminParts.forEach(el => el.classList.toggle('hidden', !on));
+    $('logoutBtn').classList.toggle('hidden', !on);
+    $('loginCard').classList.toggle('hidden', on);
+  };
+  setAdmin(false);
+  $('loginForm').onsubmit = e => {
+    e.preventDefault();
+    if (!db) { $('loginMsg').textContent = 'Login needs Firebase. Add your config first, or check your internet.'; return; }
+    $('loginMsg').textContent = 'Logging in…';
+    firebase.auth().signInWithEmailAndPassword($('adEmail').value.trim(), $('adPass').value)
+      .catch(() => { $('loginMsg').textContent = 'Login failed. Check the email and password.'; });
+  };
+  $('logoutBtn').onclick = () => firebase.auth().signOut();
 
   if (firebaseConfig.apiKey.startsWith('PASTE')) return; // stays in browser-only mode
 
@@ -125,9 +151,16 @@ const firebaseConfig = {
   });
 
   submitBtn.disabled = true;
-  load('firebase-app-compat.js').then(() => load('firebase-firestore-compat.js')).then(() => {
+  load('firebase-app-compat.js').then(() => load('firebase-firestore-compat.js')).then(() => load('firebase-auth-compat.js')).then(() => {
     firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
+    firebase.auth().onAuthStateChanged(user => {
+      const ok = !!user && user.email === ADMIN_EMAIL.toLowerCase();
+      setAdmin(ok);
+      $('adPass').value = '';
+      $('loginMsg').textContent = user && !ok ? 'This account is not an administrator.' : '';
+      if (user && !ok) firebase.auth().signOut();
+    });
     const update = (id, change) => db.collection('reports').doc(id).update(change)
       .catch(e => alert('Update failed: ' + e.message));
     setStatus = (id, status) => update(id, { status });
@@ -146,147 +179,46 @@ const firebaseConfig = {
     submitBtn.disabled = false;
   }).catch(e => { submitBtn.disabled = false; note(e.message + '. Reports will stay in this browser.'); });
 })();
-</script><script>
-// Streetlight Care add-on: take a photo with the camera
-(() => {
-  const input = document.getElementById('photo');
-  if (!input) return;
-  input.insertAdjacentHTML('afterend', `
-    <button type="button" class="ghost" id="camOpen" style="margin-top:8px">Take photo</button>
-    <input id="camFallback" type="file" accept="image/*" capture="environment" class="hidden">
-    <div id="camBox" class="hidden" style="margin-top:8px">
-      <video id="camVideo" autoplay playsinline muted style="width:100%;border-radius:10px"></video>
-      <div class="row">
-        <button type="button" id="camShot">Capture</button>
-        <button type="button" class="ghost" id="camCancel">Cancel</button>
-      </div>
-    </div>`);
-  const $ = id => document.getElementById(id);
-  let stream = null, request = 0;
-
-  const stop = () => {
-    request++;
-    if (stream) stream.getTracks().forEach(t => t.stop());
-    stream = null;
-    $('camVideo').srcObject = null;
-    $('camBox').classList.add('hidden');
-    $('camOpen').disabled = false;
-  };
-
-  // Hand the picture to the existing photo field, so preview and submit work as before
-  const use = files => {
-    if (!files.length) return;
-    const data = new DataTransfer();
-    data.items.add(files[0]);
-    input.files = data.files;
-    input.dispatchEvent(new Event('change'));
-  };
-
-  $('camOpen').onclick = async () => {
-    // Without live camera support, use the phone's own camera or file picker
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return $('camFallback').click();
-    const mine = ++request;
-    $('camOpen').disabled = true;
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-      if (mine !== request) return s.getTracks().forEach(t => t.stop());
-      stream = s;
-      $('camVideo').srcObject = s;
-      $('camBox').classList.remove('hidden');
-    } catch (e) {
-      if (mine !== request) return;
-      $('camOpen').disabled = false;
-      alert('Camera not available. Allow camera access, or use the file option to choose a photo.');
-    }
-  };
-
-  $('camShot').onclick = () => {
-    const v = $('camVideo');
-    if (!v.videoWidth) return;
-    const c = document.createElement('canvas');
-    c.width = v.videoWidth;
-    c.height = v.videoHeight;
-    c.getContext('2d').drawImage(v, 0, 0);
-    c.toBlob(blob => {
-      if (blob) use([new File([blob], 'camera.jpg', { type: 'image/jpeg' })]);
-      stop();
-    }, 'image/jpeg', 0.9);
-  };
-
-  $('camCancel').onclick = stop;
-  $('camFallback').onchange = e => { use(e.target.files); e.target.value = ''; };
-
-  // Turn the camera off when it is no longer being used
-  input.addEventListener('click', stop);
-  document.querySelectorAll('.nav button, button[onclick="submitReport()"]').forEach(b => b.addEventListener('click', stop));
-  document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stop(); });
-})();
-</script>
+</script><style>
+.viz{display:grid;grid-template-columns:2fr 1fr;gap:17px}.viz>.card{min-width:0}@media(max-width:800px){.viz{grid-template-columns:1fr}}
+.street{display:flex;gap:6px;overflow-x:auto;padding:22px 8px 0;background:linear-gradient(#050c18,#10243a);border-radius:12px;border-bottom:10px solid #33424f}
+.lamp{flex:0 0 68px;background:none;padding:0;color:var(--muted);font-size:10px;display:flex;flex-direction:column;align-items:center}
+.lamp i{width:30px;height:14px;border-radius:15px 15px 4px 4px;background:var(--c);box-shadow:0 0 18px 6px var(--c)}
+.lamp b{width:4px;height:78px;background:#607586}.lamp span{padding:4px 0}
+.lamp.Pending i{animation:flick 1.4s steps(2) infinite}@keyframes flick{50%{opacity:.2;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.lamp i{animation:none!important}}
+.donut{width:140px;height:140px;border-radius:50%;margin:auto;display:grid;place-items:center}
+.donut span{width:104px;height:104px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font:800 28px Outfit}
+.bar{height:8px;border-radius:8px;background:var(--green);margin:3px 0 10px}
+</style>
 <script>
-// Streetlight Care add-on: staff login (Firebase Email/Password)
 (() => {
+  document.querySelector('.hero').insertAdjacentHTML('afterend', `<div class="viz">
+    <div class="card"><h2>🌃 Live street view</h2><div class="street" id="street"></div>
+      <p class="muted">Red blinking: pending · Blue: in progress · Green: resolved. Tap a pole for details.</p><div class="notice" id="poleInfo">Select a streetlight.</div></div>
+    <div class="card"><h2>Repair score</h2><div class="donut" id="donut"><span id="score"></span></div><p class="muted">Share of reports resolved</p><div id="bars"></div></div></div>`);
+  const colors = { 'Pending': '#ff5d5d', 'In Progress': '#4db8ff', 'Resolved': '#42e5aa' };
   const $ = id => document.getElementById(id);
-  document.querySelector('main').insertAdjacentHTML('beforeend', `
-    <section id="login" class="hidden"><div class="card" style="max-width:420px;margin:auto">
-      <h2>Staff login</h2>
-      <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username"></div>
-      <div class="field"><label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password"></div>
-      <button type="button" id="loginBtn" disabled>Log in</button>
-      <p class="muted" id="loginMsg">Connecting…</p>
-    </div></section>`);
-  document.querySelector('.nav').insertAdjacentHTML('beforeend', '<button type="button" id="logoutBtn" class="hidden">Log out</button>');
-
-  let user = null, auth = null, page = 'citizen';
-  const baseShow = show;
-  show = p => {
-    page = p;
-    baseShow(p);
-    if (p !== 'citizen' && !user) {
-      $(p).classList.add('hidden');
-      $('login').classList.remove('hidden');
-    }
+  const draw = () => {
+    const total = reports.length || 1;
+    const pct = s => reports.filter(r => r.status === s).length / total * 100;
+    const a = pct('Resolved'), b = a + pct('In Progress'), c = b + pct('Pending');
+    $('donut').style.background = `conic-gradient(${colors.Resolved} 0 ${a}%,${colors['In Progress']} 0 ${b}%,${colors.Pending} 0 ${c}%,#294052 0)`;
+    $('score').textContent = Math.round(a) + '%';
+    $('street').innerHTML = reports.map((r, i) => `<button type="button" class="lamp ${esc(r.status)}" data-i="${i}" style="--c:${colors[r.status]}" aria-label="${esc(r.pole)}, ${esc(r.status)}"><i></i><b></b><span>${esc(r.pole)}</span></button>`).join('');
+    const counts = new Map();
+    reports.forEach(r => counts.set(r.fault, (counts.get(r.fault) || 0) + 1));
+    $('bars').innerHTML = [...counts].map(([f, n]) => `<small>${esc(f)} (${n})</small><div class="bar" style="width:${n / total * 100}%"></div>`).join('');
   };
-
-  const logIn = async () => {
-    if (!auth) return;
-    $('loginMsg').textContent = 'Logging in…';
-    try {
-      await auth.signInWithEmailAndPassword($('loginEmail').value.trim(), $('loginPass').value);
-      $('loginMsg').textContent = '';
-      $('loginPass').value = '';
-    } catch (e) {
-      $('loginMsg').textContent = 'Login failed: ' + e.message;
-    }
+  $('street').onclick = e => {
+    const lamp = e.target.closest('.lamp');
+    if (!lamp) return;
+    const r = reports[lamp.dataset.i];
+    $('poleInfo').textContent = `${r.pole} · ${r.fault} · ${r.location} · ${r.status}`;
   };
-  $('loginBtn').onclick = logIn;
-  $('loginPass').onkeydown = e => { if (e.key === 'Enter') logIn(); };
-  $('logoutBtn').onclick = () => auth.signOut();
-
-  const failed = () => { $('loginMsg').textContent = 'Could not connect to Firebase. Check your internet and reload.'; };
-
-  // Wait for the existing add-on to start Firebase, then load login support
-  let tries = 0;
-  const timer = setInterval(() => {
-    if (!(window.firebase && firebase.apps.length)) {
-      if (++tries > 100) { clearInterval(timer); failed(); }
-      return;
-    }
-    clearInterval(timer);
-    const s = document.createElement('script');
-    s.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js';
-    s.onerror = failed;
-    s.onload = () => {
-      auth = firebase.auth();
-      $('loginBtn').disabled = false;
-      $('loginMsg').textContent = '';
-      auth.onAuthStateChanged(u => {
-        user = u;
-        $('logoutBtn').classList.toggle('hidden', !u);
-        show(page);
-      });
-    };
-    document.head.appendChild(s);
-  }, 200);
+  const baseRender = render;
+  render = () => { baseRender(); draw(); };
+  render();
 })();
 </script>
 </body></html>
